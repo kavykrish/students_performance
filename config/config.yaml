@@ -1,0 +1,27 @@
+data_ingestion:
+  dataset: "spscientist/students-performance-in-exams"
+  raw_data_dir: "data/raw"
+  filename: "students.csv"
+
+feature_engineering:
+  fe_data_dir: "data/feature_engineered"
+
+data_preprocessing:
+  processed_data_dir: "data/processed"
+  target_column: "avg_score"
+  categorical_columns:
+    - "gender"
+    - "race/ethnicity"
+    - "parental level of education"
+    - "lunch"
+    - "test preparation course"
+
+model_training:
+  test_size: 0.2
+  random_state: 42
+  model_dir: "artifacts/models"
+
+logging:
+  log_dir: "logs"
+  log_file: "app.log"
+  log_level: "INFO"

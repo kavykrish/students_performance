@@ -1,0 +1,73 @@
+from pathlib import Path
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+
+from students_performance.utils.common import read_yaml
+from students_performance.utils.logger import setup_logger
+from students_performance.exception import CustomException
+
+logger = setup_logger()
+
+
+class DataPreprocessing:
+    def __init__(self, config_path="config/config.yaml"):
+        try:
+            self.config = read_yaml(config_path)
+
+            self.fe_data_dir = Path(self.config["feature_engineering"]["fe_data_dir"])
+            self.processed_data_dir = Path(self.config["data_preprocessing"]["processed_data_dir"])
+            self.processed_data_dir.mkdir(parents=True, exist_ok=True)
+
+            self.target_column = self.config["data_preprocessing"]["target_column"]
+            self.categorical_columns = self.config["data_preprocessing"]["categorical_columns"]
+
+            self.test_size = self.config["model_training"]["test_size"]
+            self.random_state = self.config["model_training"]["random_state"]
+
+        except Exception as e:
+            raise CustomException(e)
+
+    def initiate_preprocessing(self):
+        try:
+            logger.info("Starting Data Preprocessing")
+
+            df = pd.read_csv(self.fe_data_dir / "feature_engineered_data.csv")
+
+            X = df.drop(columns=[self.target_column])
+            y = df[self.target_column]
+
+            X_train, X_test, y_train, y_test = train_test_split(
+                X, y, test_size=self.test_size, random_state=self.random_state
+            )
+
+            cat_pipeline = Pipeline(
+                steps=[
+                    ("imputer", SimpleImputer(strategy="most_frequent")),
+                    ("encoder", OneHotEncoder(handle_unknown="ignore"))
+                ]
+            )
+
+            preprocessor = ColumnTransformer(
+                transformers=[
+                    ("cat", cat_pipeline, self.categorical_columns)
+                ]
+            )
+
+            X_train_p = preprocessor.fit_transform(X_train)
+            X_test_p = preprocessor.transform(X_test)
+
+            pd.DataFrame(X_train_p.toarray()).to_csv(self.processed_data_dir / "X_train.csv", index=False)
+            pd.DataFrame(X_test_p.toarray()).to_csv(self.processed_data_dir / "X_test.csv", index=False)
+            y_train.to_csv(self.processed_data_dir / "y_train.csv", index=False)
+            y_test.to_csv(self.processed_data_dir / "y_test.csv", index=False)
+
+            logger.info("Data preprocessing completed")
+
+            return self.processed_data_dir
+
+        except Exception as e:
+            raise CustomException(e)

@@ -1,0 +1,2 @@
+- create a root directory 
+- create an environment and execute templates.py 
